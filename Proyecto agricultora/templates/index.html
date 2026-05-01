@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroDiagnóstico IA</title>
+
+  <!-- Fuente moderna -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+  <!-- HEADER FIJO -->
+  <header class="topbar">
+    <div class="brand">
+      🌱 <span>AgroDiagnóstico IA</span>
+    </div>
+    <div class="status">
+      <span class="dot"></span> Sistema activo
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <main class="container">
+    <section class="card">
+
+      <div class="card-header">
+        <h2>Diagnóstico de planta</h2>
+        <p>Responde algunas preguntas para obtener un análisis</p>
+      </div>
+
+      <div class="card-body">
+        <div id="pregunta"></div>
+        <div id="botones"></div>
+      </div>
+
+      <div class="card-footer">
+        IA local • Agricultura inteligente
+      </div>
+
+    </section>
+  </main>
+
+<script>
+let nodoActual = null;
+
+function iniciar() {
+  fetch("/start")
+    .then(res => res.json())
+    .then(data => mostrar(data));
+}
+
+function mostrar(data) {
+  const pregunta = document.getElementById("pregunta");
+  const botones = document.getElementById("botones");
+
+  botones.innerHTML = "";
+
+  // RESULTADO FINAL
+  if (data.tipo === "resultado") {
+
+    let dots = 0;
+    let mensajes = [
+      "Analizando síntomas",
+      "Procesando información",
+      "Generando diagnóstico",
+      "Preparando recomendación"
+    ];
+
+    let index = 0;
+
+    let interval = setInterval(() => {
+      dots = (dots + 1) % 4;
+      pregunta.innerText = "🤖 " + mensajes[index] + ".".repeat(dots);
+
+      if (dots === 0) {
+        index = (index + 1) % mensajes.length;
+      }
+
+    }, 400);
+
+    setTimeout(() => {
+      clearInterval(interval);
+
+      pregunta.innerText = data.texto;
+
+      const btnReset = document.createElement("button");
+      btnReset.innerText = "🔄 Nuevo diagnóstico";
+      btnReset.className = "btn secondary";
+      btnReset.onclick = iniciar;
+
+      botones.appendChild(btnReset);
+
+    }, 2500);
+
+    return;
+  }
+
+  pregunta.innerText = data.pregunta;
+  nodoActual = data.nodo;
+
+  if (data.tipo === "pregunta") {
+    crearBoton("Sí", "si");
+    crearBoton("No", "no");
+  }
+
+  if (data.tipo === "opciones") {
+    for (let key in data.opciones) {
+      crearBoton(data.opciones[key], key);
+    }
+  }
+}
+
+function crearBoton(texto, valor) {
+  const btn = document.createElement("button");
+  btn.innerText = texto;
+  btn.className = "btn";
+  btn.onclick = () => responder(valor);
+  document.getElementById("botones").appendChild(btn);
+}
+
+function responder(respuesta) {
+  fetch("/responder", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      respuesta: respuesta,
+      nodo: nodoActual
+    })
+  })
+  .then(res => res.json())
+  .then(data => mostrar(data));
+}
+
+iniciar();
+</script>
+
+</body>
+</html>
